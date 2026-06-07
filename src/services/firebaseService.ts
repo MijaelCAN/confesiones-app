@@ -7,67 +7,58 @@ import {
   query,
   where,
 } from "firebase/firestore";
-import { firebaseConfig, CONFESSION_ID } from "../utils/environment";
+import { firebaseConfig, FILE_ID } from "../utils/environment";
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 
-export interface Response {
+export interface Reader {
   id?: string;
-  confessionId: string;
-  answer: "mas" | "amigos";
+  fileId: string;
   timestamp: number;
   respondentId: string;
 }
 
-export interface ConfessionData {
-  id?: string;
-  createdAt: number;
-  message: string;
-  totalResponses: number;
-}
-
-export const saveResponse = async (answer: "mas" | "amigos", respondentId: string): Promise<string> => {
+export const registerCompletedReading = async (respondentId: string): Promise<string> => {
   try {
-    const responsesRef = collection(db, "responses");
-    const docRef = await addDoc(responsesRef, {
-      confessionId: CONFESSION_ID,
-      answer,
+    const readersRef = collection(db, "readers");
+    const docRef = await addDoc(readersRef, {
+      fileId: FILE_ID,
       timestamp: Date.now(),
       respondentId,
     });
     return docRef.id;
   } catch (error) {
-    console.error("Error saving response:", error);
+    console.error("Error registering reader:", error);
     throw error;
   }
 };
 
-export const getResponses = async (): Promise<Response[]> => {
+export const getReaders = async (): Promise<Reader[]> => {
   try {
-    const responsesRef = collection(db, "responses");
-    const q = query(responsesRef, where("confessionId", "==", CONFESSION_ID));
+    const readersRef = collection(db, "readers");
+    const q = query(readersRef, where("fileId", "==", FILE_ID));
     const querySnapshot = await getDocs(q);
-    const responses: Response[] = [];
+    const readers: Reader[] = [];
     querySnapshot.forEach((doc) => {
-      responses.push({
+      readers.push({
         id: doc.id,
         ...doc.data(),
-      } as Response);
+      } as Reader);
     });
-    return responses;
+    return readers;
   } catch (error) {
-    console.error("Error fetching responses:", error);
+    console.error("Error fetching readers:", error);
     throw error;
   }
 };
 
-export const getResponseByRespondentId = async (respondentId: string): Promise<Response | null> => {
+export const getReaderByRespondentId = async (respondentId: string): Promise<Reader | null> => {
   try {
-    const responsesRef = collection(db, "responses");
+    const readersRef = collection(db, "readers");
     const q = query(
-      responsesRef,
-      where("confessionId", "==", CONFESSION_ID),
+      readersRef,
+      where("fileId", "==", FILE_ID),
       where("respondentId", "==", respondentId)
     );
     const querySnapshot = await getDocs(q);
@@ -78,9 +69,9 @@ export const getResponseByRespondentId = async (respondentId: string): Promise<R
     return {
       id: doc.id,
       ...doc.data(),
-    } as Response;
+    } as Reader;
   } catch (error) {
-    console.error("Error fetching response:", error);
+    console.error("Error fetching reader:", error);
     throw error;
   }
 };

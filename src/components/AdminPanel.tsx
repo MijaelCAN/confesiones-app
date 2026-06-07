@@ -1,31 +1,31 @@
 import React, { useState, useEffect } from "react";
-import { getResponses, Response } from "../services/firebaseService";
+import { getReaders, Reader } from "../services/firebaseService";
 import { formatDateTime } from "../utils/timeUtils";
 import { ADMIN_PASSWORD } from "../utils/environment";
 
 const AdminPanel: React.FC = () => {
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
-  const [responses, setResponses] = useState<Response[]>([]);
+  const [readers, setReaders] = useState<Reader[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (authenticated) {
-      loadResponses();
-      const interval = setInterval(loadResponses, 5000);
+      loadReaders();
+      const interval = setInterval(loadReaders, 5000);
       return () => clearInterval(interval);
     }
   }, [authenticated]);
 
-  const loadResponses = async () => {
+  const loadReaders = async () => {
     setLoading(true);
     try {
-      const data = await getResponses();
-      setResponses(data.sort((a, b) => b.timestamp - a.timestamp));
+      const data = await getReaders();
+      setReaders(data.sort((a, b) => b.timestamp - a.timestamp));
       setError("");
     } catch (err) {
-      setError("Error al cargar respuestas");
+      setError("Error al cargar lectores");
       console.error(err);
     } finally {
       setLoading(false);
@@ -42,14 +42,6 @@ const AdminPanel: React.FC = () => {
       setError("Contraseña incorrecta");
       setPassword("");
     }
-  };
-
-  const getAnswerLabel = (answer: "mas" | "amigos") => {
-    return answer === "mas" ? "💗 Algo más" : "🤝 Solo amigos";
-  };
-
-  const getAnswerCount = (answer: "mas" | "amigos") => {
-    return responses.filter((r) => r.answer === answer).length;
   };
 
   if (!authenticated) {
@@ -76,12 +68,12 @@ const AdminPanel: React.FC = () => {
   return (
     <div className="admin-panel">
       <div className="admin-header">
-        <h2>📊 Panel de Administración</h2>
+        <h2>📊 Estadísticas del expediente</h2>
         <button
           className="logout-btn"
           onClick={() => {
             setAuthenticated(false);
-            setResponses([]);
+            setReaders([]);
           }}
         >
           Cerrar sesión
@@ -89,45 +81,35 @@ const AdminPanel: React.FC = () => {
       </div>
 
       <div className="stats">
-        <div className="stat-box">
-          <h3>📈 Total de respuestas</h3>
-          <p className="stat-number">{responses.length}</p>
-        </div>
         <div className="stat-box positive">
-          <h3>💗 Algo más</h3>
-          <p className="stat-number">{getAnswerCount("mas")}</p>
-        </div>
-        <div className="stat-box neutral">
-          <h3>🤝 Solo amigos</h3>
-          <p className="stat-number">{getAnswerCount("amigos")}</p>
+          <h3>📖 Lectores que llegaron al final real</h3>
+          <p className="stat-number">{readers.length}</p>
         </div>
       </div>
 
       {error && <div className="error-message">{error}</div>}
 
       <div className="responses-list">
-        <h3>📋 Historial de respuestas</h3>
+        <h3>📋 Historial de lecturas completas</h3>
         {loading ? (
           <p style={{ textAlign: "center", color: "rgba(255, 250, 205, 0.5)" }}>⏳ Cargando...</p>
-        ) : responses.length === 0 ? (
-          <p className="no-responses">Aún no hay respuestas... ¡Dale tiempo! ⏰</p>
+        ) : readers.length === 0 ? (
+          <p className="no-responses">Aún nadie ha llegado al final del expediente... ¡Dale tiempo! ⏰</p>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table className="responses-table">
               <thead>
                 <tr>
-                  <th>Respuesta</th>
                   <th>Hora exacta</th>
                   <th>Identificador</th>
                 </tr>
               </thead>
               <tbody>
-                {responses.map((response) => (
-                  <tr key={response.id} className={response.answer === "mas" ? "positive" : "neutral"}>
-                    <td style={{ fontWeight: 600 }}>{getAnswerLabel(response.answer)}</td>
-                    <td>{formatDateTime(response.timestamp)}</td>
+                {readers.map((reader) => (
+                  <tr key={reader.id} className="positive">
+                    <td>{formatDateTime(reader.timestamp)}</td>
                     <td className="respondent-id">
-                      <code>{response.respondentId}</code>
+                      <code>{reader.respondentId}</code>
                     </td>
                   </tr>
                 ))}

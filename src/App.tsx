@@ -1,56 +1,44 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import ConfessionMessage from "./components/ConfessionMessage";
-import ResponseButtons from "./components/ResponseButtons";
-import ThankYouScreen from "./components/ThankYouScreen";
+import StoryScreen from "./components/StoryScreen";
+import EndingScreen from "./components/EndingScreen";
 import AdminPanel from "./components/AdminPanel";
 import Welcome from "./components/Welcome";
-import { getResponseByRespondentId } from "./services/firebaseService";
+import { registerCompletedReading, getReaderByRespondentId } from "./services/firebaseService";
+import { STORY, START_NODE } from "./utils/story";
 import "./App.css";
 
 const App: React.FC = () => {
-  const [revealed, setRevealed] = useState(false);
-  const [answered, setAnswered] = useState<"mas" | "amigos" | null>(null);
+  const [currentNodeId, setCurrentNodeId] = useState(START_NODE);
   const [respondentId, setRespondentId] = useState("");
   const [loading, setLoading] = useState(true);
   const [showAdmin, setShowAdmin] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
+  const [hasRegisteredReading, setHasRegisteredReading] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
     const initializeApp = async () => {
-      // Check if admin panel
       if (location.pathname === "/admin/ver-respuesta") {
         setShowAdmin(true);
         setLoading(false);
         return;
       }
 
-      // Generate or retrieve respondent ID
       let id = localStorage.getItem("respondentId");
       if (!id) {
-        id = `respondent_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        id = `lector_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         localStorage.setItem("respondentId", id);
       }
       setRespondentId(id);
 
-      // Check if already answered
-      const hasAnswered = sessionStorage.getItem("hasAnswered");
-      if (hasAnswered) {
-        const storedAnswer = sessionStorage.getItem("selectedAnswer") as "mas" | "amigos";
-        setAnswered(storedAnswer);
-      } else {
-        // Check Firebase to prevent re-submission
-        try {
-          const existingResponse = await getResponseByRespondentId(id);
-          if (existingResponse) {
-            setAnswered(existingResponse.answer);
-            sessionStorage.setItem("hasAnswered", "true");
-            sessionStorage.setItem("selectedAnswer", existingResponse.answer);
-          }
-        } catch (error) {
-          console.error("Error checking previous response:", error);
+      try {
+        const existingReader = await getReaderByRespondentId(id);
+        if (existingReader) {
+          setHasRegisteredReading(true);
         }
+      } catch (error) {
+        console.error("Error checking previous reading:", error);
       }
 
       setLoading(false);
@@ -59,14 +47,17 @@ const App: React.FC = () => {
     initializeApp();
   }, [location.pathname]);
 
-  const handleReveal = () => {
-    setRevealed(true);
-  };
-
-  const handleRespond = (answer: "mas" | "amigos") => {
-    setAnswered(answer);
-    sessionStorage.setItem("hasAnswered", "true");
-    sessionStorage.setItem("selectedAnswer", answer);
+  const handleChoice = async (nextId: string) => {
+    const nextNode = STORY[nextId];
+    if (nextNode?.kind === "ending" && nextNode.isReal && !hasRegisteredReading && respondentId) {
+      try {
+        await registerCompletedReading(respondentId);
+        setHasRegisteredReading(true);
+      } catch (error) {
+        console.error("Error registering reading:", error);
+      }
+    }
+    setCurrentNodeId(nextId);
   };
 
   if (loading) {
@@ -94,6 +85,8 @@ const App: React.FC = () => {
     );
   }
 
+  const currentNode = STORY[currentNodeId];
+
   return (
     <div className="app">
       <div className="background">
@@ -101,21 +94,10 @@ const App: React.FC = () => {
       </div>
       {showWelcome && <Welcome onStart={() => setShowWelcome(false)} />}
       <div className="container" style={{ opacity: showWelcome ? 0.3 : 1, pointerEvents: showWelcome ? "none" : "auto", transition: "opacity 0.3s ease" }}>
-        {answered ? (
-          <ThankYouScreen answer={answered} />
+        {currentNode.kind === "scene" ? (
+          <StoryScreen node={currentNode} onChoice={handleChoice} />
         ) : (
-          <>
-            <ConfessionMessage
-              onReveal={handleReveal}
-              revealed={revealed}
-              submissionTime={Date.now() - 5 * 60 * 60 * 1000}
-            />
-            <ResponseButtons
-              revealed={revealed}
-              onRespond={handleRespond}
-              respondentId={respondentId}
-            />
-          </>
+          <EndingScreen node={currentNode} onReplay={handleChoice} />
         )}
       </div>
     </div>

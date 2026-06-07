@@ -8,13 +8,12 @@ const Welcome: React.FC<WelcomeProps> = ({ onStart }) => {
   return (
     <div className="welcome-screen">
       <div className="welcome-content">
-        <div className="welcome-stars">✨✨✨</div>
-        <h2 style={{ marginBottom: "10px" }}>Adely,</h2>
-        <p className="welcome-subtitle">tienes un mensaje esperándote...</p>
+        <div className="welcome-stars">📁✨</div>
+        <h2 style={{ marginBottom: "10px" }}>Archivo recuperado</h2>
+        <p className="welcome-subtitle">expediente N.° 001 esperando lectura...</p>
         <button className="welcome-button" onClick={onStart}>
-          📖 Ver mensaje
+          📖 Ver expediente
         </button>
-        {/*<p className="welcome-hint">Este es un momento importante para mí</p>*/}
       </div>
     </div>
   );

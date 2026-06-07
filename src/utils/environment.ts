@@ -10,4 +10,4 @@ export const firebaseConfig = {
 };
 
 export const ADMIN_PASSWORD = "misecreto2026";
-export const CONFESSION_ID = "main_confession";
+export const FILE_ID = "expediente_001";
